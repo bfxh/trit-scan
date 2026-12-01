@@ -39,8 +39,8 @@ impl SignalKind {
             Self::ContactBegin => 3,
             Self::ContactPersist => 4,
             Self::ContactEnd => 5,
-            Self::BroadphaseStats => 6,
-            Self::TrajectorySample => 7,
+            Self::TrajectorySample => 6,
+            Self::BroadphaseStats => 7,
         }
     }
 }
