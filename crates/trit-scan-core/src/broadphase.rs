@@ -63,15 +63,12 @@ impl Bvh {
             return node_index;
         }
 
-        let centroid_bounds = items
-            .iter()
-            .map(|&i| self.aabbs[i].center())
-            .collect::<Vec<_>>();
-        let mut min = centroid_bounds[0];
-        let mut max = centroid_bounds[0];
-        for c in &centroid_bounds {
-            min = min.min(*c);
-            max = max.max(*c);
+        let mut min = self.aabbs[items[0]].center();
+        let mut max = min;
+        for &i in items.iter() {
+            let center = self.aabbs[i].center();
+            min = min.min(center);
+            max = max.max(center);
         }
         let extent = max - min;
         let axis = if extent.x >= extent.y && extent.x >= extent.z {
@@ -83,9 +80,10 @@ impl Bvh {
         };
 
         items.sort_unstable_by(|&a, &b| {
-            centroid_bounds[a]
+            self.aabbs[a]
+                .center()
                 .component(axis)
-                .total_cmp(&centroid_bounds[b].component(axis))
+                .total_cmp(&self.aabbs[b].center().component(axis))
                 .then_with(|| a.cmp(&b))
         });
 
@@ -178,6 +176,29 @@ mod tests {
         let bvh = Bvh::build(&aabbs);
         let pairs = bvh.query_pairs();
         assert_eq!(pairs, vec![(0, 1)]);
+    }
+
+    #[test]
+    fn bvh_handles_recursive_splits() {
+        let aabbs: Vec<_> = (0..100)
+            .map(|i| {
+                let x = i as f64 * 3.0;
+                Aabb::new(Vec3::new(x - 0.5, -0.5, -0.5), Vec3::new(x + 0.5, 0.5, 0.5))
+            })
+            .collect();
+        let bvh = Bvh::build(&aabbs);
+        assert_eq!(bvh.len(), 100);
+        assert!(bvh.query_pairs().is_empty());
+        assert!(bvh.node_count() > 1);
+    }
+
+    #[test]
+    fn bvh_reports_all_overlapping_pairs() {
+        let aabbs: Vec<_> = (0..20)
+            .map(|_| Aabb::new(Vec3::splat(-1.0), Vec3::splat(1.0)))
+            .collect();
+        let bvh = Bvh::build(&aabbs);
+        assert_eq!(bvh.query_pairs().len(), 20 * 19 / 2);
     }
 
     #[test]

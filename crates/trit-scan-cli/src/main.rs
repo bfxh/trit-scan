@@ -4,7 +4,8 @@ use std::env;
 use std::fs;
 use std::io::{self, Read, Write};
 use std::process::ExitCode;
-use trit_scan_core::{ScanConfig, WorldSnapshot, scan};
+use std::time::Instant;
+use trit_scan_core::{Collider, ScanConfig, Shape, Sphere, Vec3, WorldSnapshot, scan};
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -15,6 +16,9 @@ fn main() -> ExitCode {
     if args[0] == "--version" || args[0] == "-V" {
         println!("trit-scan {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
+    }
+    if args[0] == "bench" {
+        return run_bench(&args[1..]);
     }
     if args[0] != "scan" {
         eprintln!("unknown command: {}", args[0]);
@@ -116,11 +120,88 @@ fn read_stdin() -> io::Result<String> {
     Ok(text)
 }
 
+fn run_bench(args: &[String]) -> ExitCode {
+    let mut count = 10_000usize;
+    let mut radius = 0.001f64;
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--colliders" => {
+                index += 1;
+                let Some(value) = args.get(index).and_then(|v| v.parse().ok()) else {
+                    eprintln!("--colliders expects an integer");
+                    return ExitCode::from(2);
+                };
+                count = value;
+            }
+            "--radius" => {
+                index += 1;
+                let Some(value) = args.get(index).and_then(|v| v.parse().ok()) else {
+                    eprintln!("--radius expects a number");
+                    return ExitCode::from(2);
+                };
+                radius = value;
+            }
+            other => {
+                eprintln!("unknown bench argument: {other}");
+                return ExitCode::from(2);
+            }
+        }
+        index += 1;
+    }
+    count = count.min(200_000);
+
+    let side = if count == 0 {
+        1
+    } else {
+        (count as f64).cbrt().ceil() as usize
+    };
+    let spacing = (radius * 4.0).max(0.01);
+    let mut colliders = Vec::with_capacity(count);
+    for i in 0..count {
+        let x = (i % side) as f64 * spacing;
+        let y = ((i / side) % side) as f64 * spacing;
+        let z = (i / (side * side)) as f64 * spacing;
+        colliders.push(Collider::new(
+            i as u64 + 1,
+            Shape::Sphere(Sphere {
+                center: Vec3::new(x, y, z),
+                radius,
+            }),
+        ));
+    }
+    let world = WorldSnapshot {
+        adapter: "bench".into(),
+        tick: 0,
+        colliders,
+        trajectories: Vec::new(),
+    };
+
+    let start = Instant::now();
+    let report = scan(&world, &ScanConfig::default());
+    let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
+    let output = serde_json::json!({
+        "colliders": count,
+        "radius": radius,
+        "spacing": spacing,
+        "milliseconds": elapsed_ms,
+        "verdict": report.verdict,
+        "candidate_pairs": report.stats.candidate_pairs,
+        "narrow_tests": report.stats.narrow_tests,
+        "broadphase_nodes": report.stats.broadphase_nodes,
+    });
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&output).unwrap_or_else(|_| "{}".into())
+    );
+    ExitCode::SUCCESS
+}
+
 fn print_help() {
     let mut stderr = io::stderr();
     let _ = writeln!(
         stderr,
-        "trit-scan {}\n\nUsage:\n  trit-scan scan --input <world.json> [--config <config.json>] [--output <report.json>]\n  cat world.json | trit-scan scan\n\nExit codes:\n  0 = Pass\n  1 = Fail\n  2 = usage / parse error\n  3 = output error\n  4 = Unknown (insufficient evidence)",
+        "trit-scan {}\n\nUsage:\n  trit-scan scan --input <world.json> [--config <config.json>] [--output <report.json>]\n  trit-scan bench [--colliders <n>] [--radius <r>]\n  cat world.json | trit-scan scan\n\nExit codes:\n  0 = Pass\n  1 = Fail\n  2 = usage / parse error\n  3 = output error\n  4 = Unknown (insufficient evidence)",
         env!("CARGO_PKG_VERSION")
     );
 }

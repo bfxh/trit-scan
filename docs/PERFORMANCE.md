@@ -39,6 +39,24 @@ honest response is to lower it or optimize, not to relabel a slower number.
 This is enough to remove O(n²) pair testing and to detect tunneling, but it is
 not yet a 10k-game-loop scanner.
 
+### Local baseline (not a target)
+
+Measured 2026-12-01 on:
+
+- Intel Core Ultra 7 270K Plus, 24 cores / 24 threads;
+- rustc 1.99.0, `--release` (`lto=thin`, `codegen-units=1`);
+- 10,000 non-overlapping spheres, radius 0.001, spacing 0.01, no pairs;
+- `trit-scan bench --colliders 10000 --radius 0.001`.
+
+Result: **13.2965 ms** total scan (includes canonical hash + BVH build + query;
+0 candidate pairs, 7,711 BVH nodes). Debug build was ~116 ms; do not compare
+debug numbers.
+
+This is **above** the 1 ms target. It is recorded as a baseline, not a
+performance claim. The gap is exactly why M1 (incremental BVH) and M3
+(f32/SIMD/hash fast path) exist. If the target is not reachable, lower it or
+optimize — do not relabel the number.
+
 ## Benchmark protocol
 
 When a benchmark is added:

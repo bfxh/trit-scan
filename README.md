@@ -36,7 +36,7 @@ Implemented:
 - Structured signals: `ContactBegin`, `ContactPersist`, `ContactEnd`, `Tunnel`, `Unknown`, `BroadphaseStats`, `ScanFinding`, `TrajectorySample`.
 - CLI (`trit-scan scan`), C ABI (`trit_scan_run`), JSON-RPC agent (`trit-scan-agent`).
 - Lean 4 core: `Verdict`, interval/box disjointness, SAT axis soundness, conservative step, TOI range.
-- Tests: 15 Rust unit + 5 golden + 2 FFI integration; Lean build; CLI examples.
+- Tests: 17 Rust unit + 5 golden + 2 FFI integration; Lean build; CLI examples.
 
 Explicitly not in v0.1:
 
@@ -65,6 +65,9 @@ cargo run -p trit-scan-cli -- scan \
 cargo run -p trit-scan-cli -- scan \
   --input examples/world-tunnel.json \
   --config examples/config.json
+
+# local baseline: 10k non-overlapping spheres
+cargo run --release -p trit-scan-cli -- bench --colliders 10000
 ```
 
 Lean:
