@@ -48,9 +48,10 @@ Measured 2026-12-01 on:
 - 10,000 non-overlapping spheres, radius 0.001, spacing 0.01, no pairs;
 - `trit-scan bench --colliders 10000 --radius 0.001`.
 
-Result: **13.2965 ms** total scan (includes canonical hash + BVH build + query;
+Result: **11.8828 ms** total scan (includes canonical hash + BVH build + query;
 0 candidate pairs, 7,711 BVH nodes). Debug build was ~116 ms; do not compare
-debug numbers.
+debug numbers. Removing a duplicate canonical clone moved this from 13.30 ms
+to 11.88 ms; the remaining gap is BVH build/query + JSON hash.
 
 This is **above** the 1 ms target. It is recorded as a baseline, not a
 performance claim. The gap is exactly why M1 (incremental BVH) and M3

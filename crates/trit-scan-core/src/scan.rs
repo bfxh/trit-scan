@@ -55,8 +55,11 @@ impl WorldSnapshot {
     }
 
     pub fn stable_hash(&self) -> String {
-        let canonical = self.clone().canonicalized();
-        let bytes = serde_json::to_vec(&canonical).unwrap_or_default();
+        self.clone().canonicalized().hash_canonical()
+    }
+
+    fn hash_canonical(&self) -> String {
+        let bytes = serde_json::to_vec(self).unwrap_or_default();
         blake3::hash(&bytes).to_hex().to_string()
     }
 }
@@ -169,7 +172,7 @@ pub struct ScanReport {
 
 pub fn scan(snapshot: &WorldSnapshot, config: &ScanConfig) -> ScanReport {
     let canonical = snapshot.clone().canonicalized();
-    let snapshot_hash = canonical.stable_hash();
+    let snapshot_hash = canonical.hash_canonical();
     let mut findings = Vec::new();
     let mut bus = SignalBus::new(config.signal_capacity);
     let mut stats = ScanStats {
