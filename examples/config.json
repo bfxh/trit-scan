@@ -1,0 +1,10 @@
+{
+  "epsilon": 0.0001,
+  "warning_depth": 0.05,
+  "critical_depth": 0.5,
+  "include_triggers": false,
+  "enable_sweep": true,
+  "max_pairs": 1000000,
+  "tick_hz": 60.0,
+  "signal_capacity": 4096
+}

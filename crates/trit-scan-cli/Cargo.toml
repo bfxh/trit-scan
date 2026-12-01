@@ -1,0 +1,16 @@
+[package]
+name = "trit-scan-cli"
+description = "CLI for trit-scan: scan a world snapshot and print a JSON report."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "trit-scan"
+path = "src/main.rs"
+
+[dependencies]
+trit-scan-core = { path = "../trit-scan-core" }
+serde.workspace = true
+serde_json.workspace = true

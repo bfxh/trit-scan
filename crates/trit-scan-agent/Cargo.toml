@@ -1,0 +1,16 @@
+[package]
+name = "trit-scan-agent"
+description = "Line-delimited JSON-RPC agent adapter for trit-scan."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "trit-scan-agent"
+path = "src/main.rs"
+
+[dependencies]
+trit-scan-core = { path = "../trit-scan-core" }
+serde.workspace = true
+serde_json.workspace = true

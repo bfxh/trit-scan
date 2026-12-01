@@ -1,0 +1,67 @@
+{
+  "adapter": "example.tunnel",
+  "tick": 1,
+  "colliders": [
+    {
+      "entity": 1,
+      "shape": { "Sphere": { "center": { "x": 0.0, "y": 0.0, "z": 0.0 }, "radius": 0.1 } },
+      "transform": {
+        "translation": { "x": 0.0, "y": 0.0, "z": 2.0 },
+        "rotation": [0.0, 0.0, 0.0, 1.0],
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      },
+      "local_offset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "layer": 0,
+      "mask": 4294967295,
+      "is_trigger": false,
+      "enabled": true
+    },
+    {
+      "entity": 2,
+      "shape": {
+        "Obb": {
+          "center": { "x": 0.0, "y": 0.0, "z": 0.0 },
+          "axes": [
+            { "x": 1.0, "y": 0.0, "z": 0.0 },
+            { "x": 0.0, "y": 1.0, "z": 0.0 },
+            { "x": 0.0, "y": 0.0, "z": 1.0 }
+          ],
+          "half_extents": { "x": 1.0, "y": 1.0, "z": 0.1 }
+        }
+      },
+      "transform": {
+        "translation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": [0.0, 0.0, 0.0, 1.0],
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      },
+      "local_offset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "layer": 0,
+      "mask": 4294967295,
+      "is_trigger": false,
+      "enabled": true
+    }
+  ],
+  "trajectories": [
+    {
+      "entity": 1,
+      "samples": [
+        {
+          "tick": 0,
+          "transform": {
+            "translation": { "x": 0.0, "y": 0.0, "z": -2.0 },
+            "rotation": [0.0, 0.0, 0.0, 1.0],
+            "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+          }
+        },
+        {
+          "tick": 1,
+          "transform": {
+            "translation": { "x": 0.0, "y": 0.0, "z": 2.0 },
+            "rotation": [0.0, 0.0, 0.0, 1.0],
+            "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

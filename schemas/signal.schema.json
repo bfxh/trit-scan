@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bfxh/trit-scan/schemas/signal.schema.json",
+  "title": "trit-scan Signal",
+  "type": "object",
+  "required": ["id", "tick", "kind", "severity", "verdict", "entities"],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "tick": { "type": "integer", "minimum": 0 },
+    "kind": {
+      "type": "string",
+      "enum": ["ContactBegin", "ContactPersist", "ContactEnd", "Tunnel", "Unknown", "BroadphaseStats", "ScanFinding", "TrajectorySample"]
+    },
+    "severity": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+    "verdict": { "type": "string", "enum": ["Pass", "Fail", "Unknown"] },
+    "entities": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+    "depth": { "type": ["number", "null"] },
+    "normal": { "oneOf": [{ "$ref": "#/$defs/vec3" }, { "type": "null" }] },
+    "point_a": { "oneOf": [{ "$ref": "#/$defs/vec3" }, { "type": "null" }] },
+    "point_b": { "oneOf": [{ "$ref": "#/$defs/vec3" }, { "type": "null" }] },
+    "toi": { "type": ["number", "null"] },
+    "evidence": { "type": "string" }
+  },
+  "$defs": {
+    "vec3": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

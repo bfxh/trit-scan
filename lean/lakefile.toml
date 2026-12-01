@@ -1,0 +1,6 @@
+name = "trit-scan-lean"
+version = "0.1.0"
+defaultTargets = ["TritScan"]
+
+[[lean_lib]]
+name = "TritScan"

@@ -1,0 +1,15 @@
+[package]
+name = "trit-scan-core"
+description = "Fast clipping/penetration scanner core: BVH broadphase, narrowphase, swept CCD, signals, trajectories, Lean-checked invariants."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+blake3.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

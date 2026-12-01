@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bfxh/trit-scan/schemas/world.schema.json",
+  "title": "trit-scan WorldSnapshot",
+  "type": "object",
+  "required": ["adapter", "tick", "colliders", "trajectories"],
+  "properties": {
+    "adapter": { "type": "string" },
+    "tick": { "type": "integer", "minimum": 0 },
+    "colliders": { "type": "array", "items": { "$ref": "#/$defs/collider" } },
+    "trajectories": { "type": "array", "items": { "$ref": "#/$defs/trajectory" } }
+  },
+  "$defs": {
+    "vec3": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "transform": {
+      "type": "object",
+      "required": ["translation", "rotation", "scale"],
+      "properties": {
+        "translation": { "$ref": "#/$defs/vec3" },
+        "rotation": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number" }
+        },
+        "scale": { "$ref": "#/$defs/vec3" }
+      },
+      "additionalProperties": false
+    },
+    "sphere": {
+      "type": "object",
+      "required": ["center", "radius"],
+      "properties": {
+        "center": { "$ref": "#/$defs/vec3" },
+        "radius": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "capsule": {
+      "type": "object",
+      "required": ["a", "b", "radius"],
+      "properties": {
+        "a": { "$ref": "#/$defs/vec3" },
+        "b": { "$ref": "#/$defs/vec3" },
+        "radius": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "obb": {
+      "type": "object",
+      "required": ["center", "axes", "half_extents"],
+      "properties": {
+        "center": { "$ref": "#/$defs/vec3" },
+        "axes": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/vec3" }
+        },
+        "half_extents": { "$ref": "#/$defs/vec3" }
+      },
+      "additionalProperties": false
+    },
+    "aabb": {
+      "type": "object",
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "$ref": "#/$defs/vec3" },
+        "max": { "$ref": "#/$defs/vec3" }
+      },
+      "additionalProperties": false
+    },
+    "triangle": {
+      "type": "object",
+      "required": ["a", "b", "c"],
+      "properties": {
+        "a": { "$ref": "#/$defs/vec3" },
+        "b": { "$ref": "#/$defs/vec3" },
+        "c": { "$ref": "#/$defs/vec3" }
+      },
+      "additionalProperties": false
+    },
+    "shape": {
+      "oneOf": [
+        { "type": "object", "required": ["Sphere"], "properties": { "Sphere": { "$ref": "#/$defs/sphere" } }, "additionalProperties": false },
+        { "type": "object", "required": ["Capsule"], "properties": { "Capsule": { "$ref": "#/$defs/capsule" } }, "additionalProperties": false },
+        { "type": "object", "required": ["Obb"], "properties": { "Obb": { "$ref": "#/$defs/obb" } }, "additionalProperties": false },
+        { "type": "object", "required": ["Aabb"], "properties": { "Aabb": { "$ref": "#/$defs/aabb" } }, "additionalProperties": false },
+        { "type": "object", "required": ["Triangle"], "properties": { "Triangle": { "$ref": "#/$defs/triangle" } }, "additionalProperties": false }
+      ]
+    },
+    "collider": {
+      "type": "object",
+      "required": ["entity", "shape", "transform", "local_offset", "layer", "mask", "is_trigger", "enabled"],
+      "properties": {
+        "entity": { "type": "integer", "minimum": 0 },
+        "shape": { "$ref": "#/$defs/shape" },
+        "transform": { "$ref": "#/$defs/transform" },
+        "local_offset": { "$ref": "#/$defs/vec3" },
+        "layer": { "type": "integer", "minimum": 0, "maximum": 31 },
+        "mask": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "is_trigger": { "type": "boolean" },
+        "enabled": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "trajectory_sample": {
+      "type": "object",
+      "required": ["tick", "transform"],
+      "properties": {
+        "tick": { "type": "integer", "minimum": 0 },
+        "transform": { "$ref": "#/$defs/transform" }
+      },
+      "additionalProperties": false
+    },
+    "trajectory": {
+      "type": "object",
+      "required": ["entity", "samples"],
+      "properties": {
+        "entity": { "type": "integer", "minimum": 0 },
+        "samples": { "type": "array", "items": { "$ref": "#/$defs/trajectory_sample" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}
