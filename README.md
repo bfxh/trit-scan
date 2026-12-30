@@ -1,10 +1,22 @@
-# trit-scan
+# trit-scan · Collision diagnostics for Rust games
 
-**Fast clipping / penetration scanner for game worlds.** A standalone Rust dependency: BVH broadphase, narrowphase, swept CCD, structured signals, runtime trajectories, a Lean-checked core, and an agent-ready JSON-RPC adapter.
+**Did a fast object pass through a wall between two frames?** Give `trit-scan` the collision shapes and their positions over time. It reports overlaps, possible tunneling and cases where the data is insufficient. You can run it on a saved scene without starting a renderer.
 
-> This repository is a **new, independent library**. It does not move code into the game repository; the game engine depends on it. It has no engine, renderer, MCP, or `wgpu` dependency.
+[Run the examples](#quick-start) · [Read a verdict](#three-valued-contract) · [Track motion](docs/TRAJECTORIES.md) · [Check the proof scope](docs/LEAN.md)
 
----
+[![A sphere reaches the near face of the wall at 45% of its path](docs/media/sweep-preview.gif)](docs/media/sweep.mp4)
+
+[Still frame at first contact](docs/media/sweep.png)
+
+[Watch the 10-second illustration](docs/media/sweep.mp4) · [Inspect the sample trajectory](examples/world-tunnel.json)
+
+## Two frames can miss a collision
+
+A ball starts on one side of a wall and ends on the other. Neither snapshot overlaps the wall. A **static check** only sees those endpoints. A **sweep** checks the path between them and estimates the first hit as a fraction of the interval: in this example the sphere moves from `z = −2` to `+2`. Its radius is `0.1`, so it first touches the wall at `z = −0.2` (sphere center). That is `1.8 / 4 = 0.45` of the path, not 0.45 seconds. The animation illustrates linear motion between the samples; it is not a recording of the solver.
+
+Use `examples/world-static-overlap.json` for a contact at one instant and `examples/world-tunnel.json` for motion between samples. Both are intentional failure cases: the CLI should exit with code `1`. An `Unknown` verdict means the scanner could not decide. Do not count it as a pass.
+
+The Rust library is independent of the game engine and renderer. The CLI reads snapshots; the JSON-RPC adapter lets other tools request scans.
 
 ## Why
 
@@ -35,8 +47,8 @@ Implemented:
 - Trajectory ring buffer, interpolation, swept AABB, velocity.
 - Structured signals: `ContactBegin`, `ContactPersist`, `ContactEnd`, `Tunnel`, `Unknown`, `BroadphaseStats`, `ScanFinding`, `TrajectorySample`.
 - CLI (`trit-scan scan`), C ABI (`trit_scan_run`), JSON-RPC agent (`trit-scan-agent`).
-- Lean 4 core: `Verdict`, interval/box disjointness, SAT axis soundness, conservative step, TOI range.
-- Tests: 17 Rust unit + 5 golden + 2 FFI integration; Lean build; CLI examples.
+- Lean 4 core: `Verdict`, interval/box disjointness, SAT axis soundness, bounded distance steps and integer TOI updates (not the floating-point solver).
+- Tests: Rust unit, golden and FFI integration; Lean build; CLI examples.
 
 Explicitly not in v0.1:
 

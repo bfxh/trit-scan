@@ -13,15 +13,16 @@ f64 geometry are a much larger project. The Lean core gives us:
 - a precise statement of the K3 verdict algebra;
 - the disjointness facts the broadphase depends on;
 - the SAT separating-axis fact;
-- the conservative-advancement safety fact;
-- the TOI range fact.
+- a nonnegative distance step bounded by the gap leaves a gap in `[0, gap]`;
+- an accepted integer tick update from an in-range time stays in range and
+  never moves backwards. This does not establish the Rust TOI formula.
 
 Conformance tests (Rust) and future refinement work close the gap between model
 and implementation.
 
 ## Toolchain
 
-`lean-toolchain` pins Lean 4.35.0. No mathlib is required; the library imports
+Use the version pinned in [`lean-toolchain`](../lean/lean-toolchain). No mathlib is required; the library imports
 only `Init` and uses `omega` for integer arithmetic.
 
 Local build:
@@ -56,8 +57,9 @@ machine they live under `~/.elan/bin`.
 - `Box3.disjoint_no_common`
 - `AxisProjection.separated_not_overlap`
 - `sat_separating_axis_sound`
-- `SweepStep.safe_step_does_not_cross`
-- `Toi.in_range_nonneg`, `Toi.in_range_le_dt`
+- `SweepStep.safe_step_does_not_cross`, `SweepStep.remaining_bounds`
+- `Toi.in_range_nonneg`, `Toi.in_range_le_dt` (projections of the precondition)
+- `Toi.advance_in_range` (preservation for an accepted tick update)
 - `soundness_summary` (bundles the four core facts)
 
 The summary theorem is the CI gate: if any core fact regresses, `lake build`

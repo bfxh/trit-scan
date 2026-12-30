@@ -305,13 +305,13 @@ test; transform the normal back.
 Conservative advancement:
 
 1. compute closest segment-AABB distance at current `t`;
-2. if `distance <= radius`, hit;
-3. otherwise advance by `(distance - radius) / speed`;
+2. if `distance - radius <= EPS`, hit;
+3. otherwise advance normalized `t` by `(distance - radius) / |velocity * dt|`;
 4. stop after `max_iterations` or when `t > 1`.
 
-This is conservative: it never steps past a potential hit. It may be slower
-than an analytic capsule sweep, but it is correct-by-construction for the
-model.
+The denominator is the travel distance over the query, not speed per second.
+The default has no minimum step. A positive `min_advance` can overshoot;
+finite iteration limits and floating-point distance estimates can miss hits.
 
 ### 7.4 AABB-level false positives
 
@@ -430,8 +430,8 @@ See [`LEAN.md`](LEAN.md). Summary:
 - Interval disjointness -> no common integer point.
 - 3D box disjointness -> no common point.
 - SAT separating axis -> no overlap on that axis.
-- Conservative step never crosses the gap.
-- TOI in range.
+- A distance step in `[0, gap]` leaves a remaining distance in `[0, gap]`.
+- Accepted integer tick updates preserve the TOI bounds.
 
 These are **model-level** theorems. They do not prove the Rust implementation
 is a refinement of the model; that is the role of conformance tests and future
