@@ -1,12 +1,12 @@
 //! Swept / continuous queries.
 //!
 //! v0.1 implements analytic swept sphere-vs-AABB/OBB and conservative
-//! advancement for capsule-vs-AABB/OBB. The result is conservative: a hit is
-//! never dropped, but a caller should still re-run narrowphase at the reported
-//! TOI to reject AABB-level false positives.
+//! advancement for capsule-vs-AABB/OBB. Recheck hits with narrowphase. A finite
+//! iteration budget does not guarantee detection of every contact.
 
 use crate::contact::Contact;
 use crate::math::{Aabb, EPS, Vec3};
+use crate::narrow::{closest_segment_aabb, obb_dir_to_world, obb_to_local};
 use crate::shape::{Capsule, Obb, Shape, Sphere};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,6 +18,7 @@ pub struct SweepHit {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SweepConfig {
     pub max_iterations: u32,
+    /// Optional floor in normalized time. Positive values can skip thin contacts.
     pub min_advance: f64,
 }
 
@@ -25,7 +26,7 @@ impl SweepConfig {
     pub fn conservative() -> Self {
         Self {
             max_iterations: 64,
-            min_advance: 1.0e-6,
+            min_advance: 0.0,
         }
     }
 }
@@ -146,8 +147,10 @@ pub fn sweep_capsule_aabb(
     if dt <= 0.0 || capsule.radius <= EPS {
         return None;
     }
-    let speed = velocity.length();
-    if speed <= EPS {
+    // t is a fraction of the whole sweep, not elapsed seconds.
+    let displacement = velocity * dt;
+    let travel = displacement.length();
+    if travel <= EPS {
         let shape = Shape::Capsule(*capsule);
         let target = Shape::Aabb(*aabb);
         return match crate::narrow::detect(&shape, &target) {
@@ -162,8 +165,8 @@ pub fn sweep_capsule_aabb(
     let mut t = 0.0_f64;
     for _ in 0..config.max_iterations.max(1) {
         let current = Capsule {
-            a: capsule.a + velocity * (t * dt),
-            b: capsule.b + velocity * (t * dt),
+            a: capsule.a + displacement * t,
+            b: capsule.b + displacement * t,
             radius: capsule.radius,
         };
         let (point, closest) = closest_segment_aabb(current.a, current.b, aabb);
@@ -187,7 +190,7 @@ pub fn sweep_capsule_aabb(
                 .with_toi(t),
             });
         }
-        let advance = (gap / speed).max(config.min_advance);
+        let advance = (gap / travel).max(config.min_advance);
         t += advance;
         if t > 1.0 {
             return None;
@@ -251,55 +254,26 @@ pub fn sweep_shape_shape(
     }
 }
 
-fn closest_segment_aabb(p0: Vec3, p1: Vec3, aabb: &Aabb) -> (Vec3, Vec3) {
-    let mut low = 0.0;
-    let mut high = 1.0;
-    for _ in 0..80 {
-        let third = (high - low) / 3.0;
-        let t1 = low + third;
-        let t2 = high - third;
-        let f1 = aabb_distance_squared(p0.lerp(p1, t1), aabb);
-        let f2 = aabb_distance_squared(p0.lerp(p1, t2), aabb);
-        if f1 < f2 {
-            high = t2;
-        } else {
-            low = t1;
-        }
-    }
-    let t = (low + high) * 0.5;
-    let point = p0.lerp(p1, t);
-    (point, clamp_to_aabb(point, aabb))
-}
-
-fn aabb_distance_squared(point: Vec3, aabb: &Aabb) -> f64 {
-    let closest = clamp_to_aabb(point, aabb);
-    (point - closest).length_sq()
-}
-
-fn clamp_to_aabb(point: Vec3, aabb: &Aabb) -> Vec3 {
-    Vec3::new(
-        point.x.clamp(aabb.min.x, aabb.max.x),
-        point.y.clamp(aabb.min.y, aabb.max.y),
-        point.z.clamp(aabb.min.z, aabb.max.z),
-    )
-}
-
-fn obb_to_local(obb: &Obb, point: Vec3) -> Vec3 {
-    let delta = point - obb.center;
-    Vec3::new(
-        delta.dot(obb.axes[0]),
-        delta.dot(obb.axes[1]),
-        delta.dot(obb.axes[2]),
-    )
-}
-
-fn obb_dir_to_world(obb: &Obb, local: Vec3) -> Vec3 {
-    obb.axes[0] * local.x + obb.axes[1] * local.y + obb.axes[2] * local.z
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capsule_toi_depends_on_displacement_not_duration() {
+        let wall = Aabb::new(Vec3::new(4.5, -1.0, -1.0), Vec3::new(4.6, 1.0, 1.0));
+        let capsule = Capsule {
+            a: Vec3::new(0.0, -0.5, 0.0),
+            b: Vec3::new(0.0, 0.5, 0.0),
+            radius: 0.5,
+        };
+        for dt in [0.01, 1.0, 3.0, 10.0] {
+            let velocity = Vec3::new(10.0 / dt, 0.0, 0.0);
+            let hit =
+                sweep_capsule_aabb(&capsule, velocity, &wall, dt, SweepConfig::conservative())
+                    .expect("capsule must reach the wall");
+            assert!((hit.toi - 0.4).abs() < 1.0e-9, "dt={dt}, toi={}", hit.toi);
+        }
+    }
 
     #[test]
     fn fast_sphere_does_not_tunnel_through_thin_wall() {

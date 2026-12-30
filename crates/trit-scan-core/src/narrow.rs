@@ -5,7 +5,7 @@
 //! `Unsupported` results, not silent passes.
 
 use crate::contact::Contact;
-use crate::math::{EPS, Vec3, closest_on_segment, closest_segment_segment};
+use crate::math::{Aabb, EPS, Vec3, closest_on_segment, closest_segment_segment};
 use crate::shape::{Capsule, Obb, Shape, Sphere, Triangle};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -207,7 +207,11 @@ fn capsule_obb(capsule: &Capsule, obb: &Obb) -> NarrowResult {
         ));
     }
 
-    let (point, closest) = closest_segment_aabb(p0, p1, obb.half_extents);
+    let local_aabb = Aabb {
+        min: -obb.half_extents,
+        max: obb.half_extents,
+    };
+    let (point, closest) = closest_segment_aabb(p0, p1, &local_aabb);
     let delta = closest - point;
     let distance = delta.length();
     let depth = capsule.radius - distance;
@@ -333,7 +337,7 @@ fn obb_support(obb: &Obb, direction: Vec3) -> Vec3 {
     point
 }
 
-fn obb_to_local(obb: &Obb, point: Vec3) -> Vec3 {
+pub(crate) fn obb_to_local(obb: &Obb, point: Vec3) -> Vec3 {
     let delta = point - obb.center;
     Vec3::new(
         delta.dot(obb.axes[0]),
@@ -342,7 +346,7 @@ fn obb_to_local(obb: &Obb, point: Vec3) -> Vec3 {
     )
 }
 
-fn obb_dir_to_world(obb: &Obb, local: Vec3) -> Vec3 {
+pub(crate) fn obb_dir_to_world(obb: &Obb, local: Vec3) -> Vec3 {
     obb.axes[0] * local.x + obb.axes[1] * local.y + obb.axes[2] * local.z
 }
 
@@ -381,15 +385,15 @@ fn segment_aabb_interval(p0: Vec3, p1: Vec3, half_extents: Vec3) -> Option<(f64,
     Some((t_min, t_max))
 }
 
-fn closest_segment_aabb(p0: Vec3, p1: Vec3, half_extents: Vec3) -> (Vec3, Vec3) {
+pub(crate) fn closest_segment_aabb(p0: Vec3, p1: Vec3, aabb: &Aabb) -> (Vec3, Vec3) {
     let mut low = 0.0;
     let mut high = 1.0;
     for _ in 0..80 {
         let third = (high - low) / 3.0;
         let t1 = low + third;
         let t2 = high - third;
-        let f1 = aabb_distance_squared(p0.lerp(p1, t1), half_extents);
-        let f2 = aabb_distance_squared(p0.lerp(p1, t2), half_extents);
+        let f1 = aabb_distance_squared(p0.lerp(p1, t1), aabb);
+        let f2 = aabb_distance_squared(p0.lerp(p1, t2), aabb);
         if f1 < f2 {
             high = t2;
         } else {
@@ -398,19 +402,19 @@ fn closest_segment_aabb(p0: Vec3, p1: Vec3, half_extents: Vec3) -> (Vec3, Vec3) 
     }
     let t = (low + high) * 0.5;
     let point = p0.lerp(p1, t);
-    (point, clamp_to_aabb(point, half_extents))
+    (point, clamp_to_aabb(point, aabb))
 }
 
-fn aabb_distance_squared(point: Vec3, half_extents: Vec3) -> f64 {
-    let closest = clamp_to_aabb(point, half_extents);
+fn aabb_distance_squared(point: Vec3, aabb: &Aabb) -> f64 {
+    let closest = clamp_to_aabb(point, aabb);
     (point - closest).length_sq()
 }
 
-fn clamp_to_aabb(point: Vec3, half_extents: Vec3) -> Vec3 {
+fn clamp_to_aabb(point: Vec3, aabb: &Aabb) -> Vec3 {
     Vec3::new(
-        point.x.clamp(-half_extents.x, half_extents.x),
-        point.y.clamp(-half_extents.y, half_extents.y),
-        point.z.clamp(-half_extents.z, half_extents.z),
+        point.x.clamp(aabb.min.x, aabb.max.x),
+        point.y.clamp(aabb.min.y, aabb.max.y),
+        point.z.clamp(aabb.min.z, aabb.max.z),
     )
 }
 
